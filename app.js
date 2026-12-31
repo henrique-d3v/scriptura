@@ -69,7 +69,6 @@ function versiculoLocalAleatorio() {
 function mostrarVersiculo(v) {
     $("verse").textContent = v.texto;
     $("vref").textContent = v.referencia;
-    $("vtranslation").textContent = v.traducao || "Almeida Revista e Corrigida · ARC 2009";
 }
 
 async function carregarVersiculoDoDia() {
@@ -127,11 +126,9 @@ async function carregarVersiculoDoDia() {
 
         if (reserva) {
             mostrarVersiculo(reserva);
-            $("vtranslation").textContent += " · DISPONÍVEL OFFLINE";
         } else {
             $("verse").textContent = "Não foi possível carregar o versículo. Verifique sua conexão e tente novamente.";
             $("vref").textContent = "";
-            $("vtranslation").textContent = "ALMEIDA REVISTA E CORRIGIDA · ARC 2009";
         }
     }
 }
