@@ -57,8 +57,8 @@ $("mark").onclick = () => {
 };
 $("prev").onclick = () => { month = (month + 11) % 12; render() };
 $("next").onclick = () => { month = (month + 1) % 12; render() };
-const VERSICULO_API = "https://bible-api.com/data/bpm/random";
-const CHAVE_RECENTES = "scriptura_versiculos_recentes";
+const VERSICULO_API = "https://bible-api.com/data/arc1911/random";
+const CHAVE_RECENTES = "scriptura_versiculos_arc_recentes";
 const LIMITE_RECENTES = 12;
 
 function versiculoLocalAleatorio() {
@@ -73,7 +73,7 @@ function mostrarVersiculo(v) {
 
 async function carregarVersiculoDoDia() {
     const dataLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-    const chaveDoDia = "scriptura_versiculo_" + dataLocal;
+    const chaveDoDia = "scriptura_versiculo_arc_" + dataLocal;
 
     try {
         const salvo = localStorage.getItem(chaveDoDia);
@@ -97,7 +97,7 @@ async function carregarVersiculoDoDia() {
             const v = dados.random_verse;
             if (!v || !v.text || !v.book || !v.chapter || !v.verse) throw new Error("Resposta inesperada da API bíblica");
             const referencia = v.book + " " + v.chapter + ":" + v.verse;
-            escolhido = { texto: v.text.trim(), referencia, traducao: dados.translation?.name || "Bíblia Portuguesa Mundial" };
+            escolhido = { texto: v.text.trim(), referencia, traducao: "Almeida Revista e Corrigida (1911)" };
             if (!recentes.includes(referencia) || tentativa === 3) break;
         }
 
@@ -109,11 +109,16 @@ async function carregarVersiculoDoDia() {
         console.warn("Não foi possível obter o versículo aleatório:", erro);
         let reserva = null;
         try {
-            const chaves = Object.keys(localStorage).filter(k => k.startsWith("scriptura_versiculo_")).sort().reverse();
+            const chaves = Object.keys(localStorage).filter(k => k.startsWith("scriptura_versiculo_arc_")).sort().reverse();
             if (chaves.length) reserva = JSON.parse(localStorage.getItem(chaves[0]));
         } catch (e) { }
-        mostrarVersiculo(reserva || versiculoLocalAleatorio());
-        $("vref").textContent += " · offline";
+        if (reserva) {
+            mostrarVersiculo(reserva);
+            $("vref").textContent += " · offline";
+        } else {
+            $("verse").textContent = "Não foi possível carregar o versículo. Verifique sua conexão e tente novamente.";
+            $("vref").textContent = "Almeida Revista e Corrigida (1911)";
+        }
     }
 }
 
