@@ -57,8 +57,8 @@ $("mark").onclick = () => {
 };
 $("prev").onclick = () => { month = (month + 11) % 12; render() };
 $("next").onclick = () => { month = (month + 1) % 12; render() };
-const VERSICULO_API = "https://bible-api.com/data/arc1911/random";
-const CHAVE_RECENTES = "scriptura_versiculos_arc_recentes";
+const VERSICULO_API = "https://scriptura-api.henriquejoao1431.workers.dev/versiculo";
+const CHAVE_RECENTES = "scriptura_versiculos_arc2009_recentes";
 const LIMITE_RECENTES = 12;
 
 function versiculoLocalAleatorio() {
@@ -73,7 +73,8 @@ function mostrarVersiculo(v) {
 
 async function carregarVersiculoDoDia() {
     const dataLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
-    const chaveDoDia = "scriptura_versiculo_arc_" + dataLocal;
+    // Chave nova para não reutilizar versículos antigos da edição ARC 1911.
+    const chaveDoDia = "scriptura_versiculo_arc2009_" + dataLocal;
 
     try {
         const salvo = localStorage.getItem(chaveDoDia);
@@ -81,24 +82,30 @@ async function carregarVersiculoDoDia() {
     } catch (e) { /* armazenamento indisponível */ }
 
     $("verse").textContent = "Buscando uma passagem nas Escrituras…";
-    $("vref").textContent = "Versículo do dia";
+    $("vref").textContent = "Almeida Revista e Corrigida (ARC)";
 
     try {
         let escolhido = null;
         let recentes = [];
         try { recentes = JSON.parse(localStorage.getItem(CHAVE_RECENTES) || "[]"); } catch (e) { }
 
-        // A API sorteia uma passagem de toda a Bíblia na tradução BPM.
-        // Repetições recentes são rejeitadas quando houver outra opção sorteada.
-        for (let tentativa = 0; tentativa < 4; tentativa++) {
+        // Rejeita referências recentes para reduzir repetições entre os dias.
+        for (let tentativa = 0; tentativa < 5; tentativa++) {
             const resposta = await fetch(VERSICULO_API, { cache: "no-store" });
-            if (!resposta.ok) throw new Error("A API respondeu com status " + resposta.status);
+            if (!resposta.ok) throw new Error("O Worker respondeu com status " + resposta.status);
+
             const dados = await resposta.json();
-            const v = dados.random_verse;
-            if (!v || !v.text || !v.book || !v.chapter || !v.verse) throw new Error("Resposta inesperada da API bíblica");
-            const referencia = v.book + " " + v.chapter + ":" + v.verse;
-            escolhido = { texto: v.text.trim(), referencia, traducao: "Almeida Revista e Corrigida (1911)" };
-            if (!recentes.includes(referencia) || tentativa === 3) break;
+            if (!dados.success || !dados.text || !dados.reference) {
+                throw new Error(dados.error || "Resposta inesperada do Worker.");
+            }
+
+            escolhido = {
+                texto: dados.text.trim(),
+                referencia: dados.reference,
+                traducao: dados.translation || "Almeida Revista e Corrigida (ARC)"
+            };
+
+            if (!recentes.includes(escolhido.referencia) || tentativa === 4) break;
         }
 
         localStorage.setItem(chaveDoDia, JSON.stringify(escolhido));
@@ -106,18 +113,23 @@ async function carregarVersiculoDoDia() {
         localStorage.setItem(CHAVE_RECENTES, JSON.stringify(recentes));
         mostrarVersiculo(escolhido);
     } catch (erro) {
-        console.warn("Não foi possível obter o versículo aleatório:", erro);
+        console.warn("Não foi possível obter o versículo do dia:", erro);
+
         let reserva = null;
         try {
-            const chaves = Object.keys(localStorage).filter(k => k.startsWith("scriptura_versiculo_arc_")).sort().reverse();
+            const chaves = Object.keys(localStorage)
+                .filter(k => k.startsWith("scriptura_versiculo_arc2009_"))
+                .sort()
+                .reverse();
             if (chaves.length) reserva = JSON.parse(localStorage.getItem(chaves[0]));
         } catch (e) { }
+
         if (reserva) {
             mostrarVersiculo(reserva);
             $("vref").textContent += " · offline";
         } else {
             $("verse").textContent = "Não foi possível carregar o versículo. Verifique sua conexão e tente novamente.";
-            $("vref").textContent = "Almeida Revista e Corrigida (1911)";
+            $("vref").textContent = "Almeida Revista e Corrigida (ARC)";
         }
     }
 }
