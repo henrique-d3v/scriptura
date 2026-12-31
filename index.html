@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#1c2f57">
+    <title>Scriptura 39+27</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main>
+        <header>
+            <h1>Scriptura 39+27</h1>
+            <div class="soft" id="stats"></div>
+            <div class="bar"><b id="bar"></b></div>
+        </header>
+        <div>
+            <section class="box">
+                <div class="soft" id="date"></div>
+                <div class="ref" id="ref"></div><button id="mark" disabled>Carregando…</button>
+                <div class="soft" id="msg" role="status"></div>
+            </section>
+            <section class="box tab" data-t="Hoje">
+                <h2>Versículo do dia</h2><q id="verse"></q>
+                <div class="soft" id="vref"></div>
+            </section>
+            <section class="box tab" data-t="Calendário" hidden>
+                <div class="nav"><button id="prev" aria-label="Mês anterior">‹</button>
+                    <h2 id="month"></h2><button id="next" aria-label="Próximo mês">›</button>
+                </div>
+                <div class="grid" id="cal"></div>
+            </section>
+            <section class="box tab" data-t="Livros" hidden>
+                <h2>Antigo Testamento, 39</h2>
+                <div class="shelf" id="at"></div>
+                <h2>Novo Testamento, 27</h2>
+                <div class="shelf" id="nt"></div>
+                <div class="backup"><button id="exportar">Exportar backup</button><button
+                        onclick="document.getElementById('importar').click()">Importar backup</button><input
+                        id="importar" type="file" accept=".json" hidden></div>
+            </section>
+        </div>
+    </main>
+    <nav class="tabs"><button aria-current="page">Hoje</button><button>Calendário</button><button>Livros</button></nav>
+    <script src="plano.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
