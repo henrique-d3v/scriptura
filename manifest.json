@@ -3,8 +3,8 @@
   "short_name": "Scriptura",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#1c2f57",
-  "theme_color": "#1c2f57",
+  "background_color": "#17130f",
+  "theme_color": "#17130f",
   "icons": [
     {
       "src": "icons/icon-192.png",
