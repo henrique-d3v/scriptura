@@ -57,8 +57,67 @@ $("mark").onclick = () => {
 };
 $("prev").onclick = () => { month = (month + 11) % 12; render() };
 $("next").onclick = () => { month = (month + 1) % 12; render() };
-const v = V[((raw % V.length) + V.length) % V.length];
-$("verse").textContent = v[1]; $("vref").textContent = v[0] + ", Almeida";
+const VERSICULO_API = "https://bible-api.com/data/bpm/random";
+const CHAVE_RECENTES = "scriptura_versiculos_recentes";
+const LIMITE_RECENTES = 12;
+
+function versiculoLocalAleatorio() {
+    const v = V[Math.floor(Math.random() * V.length)];
+    return { texto: v[1], referencia: v[0], traducao: "Seleção local" };
+}
+
+function mostrarVersiculo(v) {
+    $("verse").textContent = v.texto;
+    $("vref").textContent = v.referencia + (v.traducao ? " · " + v.traducao : "");
+}
+
+async function carregarVersiculoDoDia() {
+    const dataLocal = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
+    const chaveDoDia = "scriptura_versiculo_" + dataLocal;
+
+    try {
+        const salvo = localStorage.getItem(chaveDoDia);
+        if (salvo) { mostrarVersiculo(JSON.parse(salvo)); return; }
+    } catch (e) { /* armazenamento indisponível */ }
+
+    $("verse").textContent = "Buscando uma passagem nas Escrituras…";
+    $("vref").textContent = "Versículo do dia";
+
+    try {
+        let escolhido = null;
+        let recentes = [];
+        try { recentes = JSON.parse(localStorage.getItem(CHAVE_RECENTES) || "[]"); } catch (e) { }
+
+        // A API sorteia uma passagem de toda a Bíblia na tradução BPM.
+        // Repetições recentes são rejeitadas quando houver outra opção sorteada.
+        for (let tentativa = 0; tentativa < 4; tentativa++) {
+            const resposta = await fetch(VERSICULO_API, { cache: "no-store" });
+            if (!resposta.ok) throw new Error("A API respondeu com status " + resposta.status);
+            const dados = await resposta.json();
+            const v = dados.random_verse;
+            if (!v || !v.text || !v.book || !v.chapter || !v.verse) throw new Error("Resposta inesperada da API bíblica");
+            const referencia = v.book + " " + v.chapter + ":" + v.verse;
+            escolhido = { texto: v.text.trim(), referencia, traducao: dados.translation?.name || "Bíblia Portuguesa Mundial" };
+            if (!recentes.includes(referencia) || tentativa === 3) break;
+        }
+
+        localStorage.setItem(chaveDoDia, JSON.stringify(escolhido));
+        recentes = [escolhido.referencia, ...recentes.filter(r => r !== escolhido.referencia)].slice(0, LIMITE_RECENTES);
+        localStorage.setItem(CHAVE_RECENTES, JSON.stringify(recentes));
+        mostrarVersiculo(escolhido);
+    } catch (erro) {
+        console.warn("Não foi possível obter o versículo aleatório:", erro);
+        let reserva = null;
+        try {
+            const chaves = Object.keys(localStorage).filter(k => k.startsWith("scriptura_versiculo_")).sort().reverse();
+            if (chaves.length) reserva = JSON.parse(localStorage.getItem(chaves[0]));
+        } catch (e) { }
+        mostrarVersiculo(reserva || versiculoLocalAleatorio());
+        $("vref").textContent += " · offline";
+    }
+}
+
+carregarVersiculoDoDia();
 render();
 const tabs = [...document.querySelectorAll(".tabs button")];
 tabs.forEach(b => b.onclick = () => { tabs.forEach(x => x.removeAttribute("aria-current")); b.setAttribute("aria-current", "page"); document.querySelectorAll(".tab").forEach(t => t.hidden = t.dataset.t != b.textContent); scrollTo(0, 0) });
